@@ -7,8 +7,10 @@ import {
   parseIsoDate,
   type HistoryPoint,
 } from '../lib/currency';
+import { localeFor, messages, type Lang } from '../lib/i18n';
 
 interface HistoryChartProps {
+  lang: Lang;
   from: string;
   to: string;
   points: HistoryPoint[];
@@ -21,15 +23,14 @@ const HEIGHT = 300;
 const PADDING = 58;
 const BOTTOM = HEIGHT - 34;
 
-const shortDateFormatter = new Intl.DateTimeFormat('pt-PT', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-
-function shortDate(isoDate: string): string {
+function shortDate(isoDate: string, lang: Lang): string {
   const parsed = parseIsoDate(isoDate);
-  return parsed ? shortDateFormatter.format(parsed) : isoDate;
+  if (!parsed) return isoDate;
+  return new Intl.DateTimeFormat(localeFor(lang), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(parsed);
 }
 
 /**
@@ -38,7 +39,8 @@ function shortDate(isoDate: string): string {
  * no próprio traço. A leitura acessível faz-se pelo resumo em texto e
  * pela tabela de valores que acompanha o gráfico na página.
  */
-export function HistoryChart({ from, to, points }: HistoryChartProps) {
+export function HistoryChart({ lang, from, to, points }: HistoryChartProps) {
+  const t = messages[lang];
   const geometry = buildChartGeometry(points, WIDTH, HEIGHT, PADDING);
   const stats = historyStats(points);
   if (!geometry || !stats) return null;
@@ -71,16 +73,17 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
   ];
 
   const direction =
-    stats.changePercent > 0
-      ? 'subiu'
-      : stats.changePercent < 0
-        ? 'desceu'
-        : 'manteve-se';
-  const summary =
-    `Gráfico da taxa de 1 ${from} para ${to} nos últimos 30 dias. ` +
-    `A taxa ${direction} ${formatPercent(Math.abs(stats.changePercent))}% no período, ` +
-    `de ${formatRate(stats.first.rate)} para ${formatRate(stats.last.rate)}. ` +
-    `Mínimo de ${formatRate(stats.min.rate)} e máximo de ${formatRate(stats.max.rate)}.`;
+    stats.changePercent > 0 ? t.chartRose : stats.changePercent < 0 ? t.chartFell : t.chartFlat;
+  const summary = t.chartSummary(
+    from,
+    to,
+    direction,
+    formatPercent(Math.abs(stats.changePercent), lang),
+    formatRate(stats.first.rate, lang),
+    formatRate(stats.last.rate, lang),
+    formatRate(stats.min.rate, lang),
+    formatRate(stats.max.rate, lang),
+  );
 
   const annotation = (
     coord: { x: number; y: number } | undefined,
@@ -98,7 +101,7 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
       <g className="chart__annotation">
         <circle cx={coord.x} cy={coord.y} r="4" className="chart__extreme" />
         <text x={textX} y={textY} textAnchor={anchor}>
-          {label} {formatRate(point.rate)}, {shortDate(point.date)}
+          {label} {formatRate(point.rate, lang)}, {shortDate(point.date, lang)}
         </text>
       </g>
     );
@@ -122,7 +125,7 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
               textAnchor="end"
               className="chart__axis-label"
             >
-              {formatRate(rate)}
+              {formatRate(rate, lang)}
             </text>
           </g>
         ))}
@@ -146,14 +149,14 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
           textAnchor="start"
           className="chart__axis-title"
         >
-          1 {from} em {to}
+          {t.chartAxisTitle(from, to)}
         </text>
 
         <polyline points={geometry.polylinePoints} className="chart__line" />
 
-        {annotation(maxCoord, stats.max, 'máx.', 'above')}
+        {annotation(maxCoord, stats.max, t.chartMax, 'above')}
         {stats.min.date !== stats.max.date
-          ? annotation(minCoord, stats.min, 'mín.', 'below')
+          ? annotation(minCoord, stats.min, t.chartMin, 'below')
           : null}
         {lastCoord ? (
           <circle cx={lastCoord.x} cy={lastCoord.y} r="5" className="chart__dot" />
@@ -166,7 +169,7 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
             textAnchor="middle"
             className="chart__axis-label"
           >
-            {shortDate(stats.first.date)}
+            {shortDate(stats.first.date, lang)}
           </text>
         ) : null}
         {midCoord && midPoint ? (
@@ -176,7 +179,7 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
             textAnchor="middle"
             className="chart__axis-label"
           >
-            {shortDate(midPoint.date)}
+            {shortDate(midPoint.date, lang)}
           </text>
         ) : null}
         {lastCoord ? (
@@ -186,15 +189,18 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
             textAnchor="middle"
             className="chart__axis-label"
           >
-            {shortDate(stats.last.date)}
+            {shortDate(stats.last.date, lang)}
           </text>
         ) : null}
       </svg>
       <figcaption className="chart__caption">
-        Começou a {formatRate(stats.first.rate)} {to} em{' '}
-        {formatSourceDate(stats.first.date)} e fechou a{' '}
-        {formatRate(stats.last.rate)} {to} em {formatSourceDate(stats.last.date)}{' '}
-        (
+        {t.chartCaption(
+          formatRate(stats.first.rate, lang),
+          to,
+          formatSourceDate(stats.first.date, lang),
+          formatRate(stats.last.rate, lang),
+          formatSourceDate(stats.last.date, lang),
+        )}
         <span
           className={
             stats.changePercent >= 0
@@ -203,10 +209,9 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
           }
         >
           {stats.changePercent >= 0 ? '+' : '-'}
-          {formatPercent(Math.abs(stats.changePercent))}%
+          {formatPercent(Math.abs(stats.changePercent), lang)}%
         </span>
-        ). Só entram dias com publicação do BCE - fins de semana e feriados
-        não têm taxa nova.
+        {t.chartCaptionNote}
       </figcaption>
     </figure>
   );

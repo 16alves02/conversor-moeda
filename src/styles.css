@@ -117,6 +117,21 @@ body {
   margin: 6px 0 0; max-width: 60ch;
   color: var(--muted); font-size: 0.94rem;
 }
+/* Interruptor de idioma: retangular, tinta sobre papel, como o carimbo. */
+.header-tools {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+}
+.lang-toggle {
+  display: inline-flex; border: 1.5px solid var(--ink); background: var(--sheet);
+}
+.lang-toggle button {
+  padding: 5px 14px; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-family: var(--mono); font-size: 0.85rem; font-weight: 700;
+  cursor: pointer;
+}
+.lang-toggle button + button { border-left: 1.5px solid var(--ink); }
+.lang-toggle button[aria-pressed="true"] { background: var(--green); color: var(--cream); }
+.lang-toggle button:focus-visible { outline: 3px solid var(--green); outline-offset: -3px; }
 .seal {
   border: 1.5px solid var(--ink);
   padding: 10px 14px; max-width: 340px;
@@ -420,6 +435,8 @@ tr.is-selected :focus-visible { outline-color: var(--cream); }
   .ticker__stamp { padding-inline: 12px; }
   .site-header { padding-top: 18px; }
   .seal { max-width: none; width: 100%; }
+  .header-tools { align-items: stretch; width: 100%; }
+  .lang-toggle { align-self: flex-start; }
   .converter__pair { grid-template-columns: 1fr; gap: 16px; }
   .swap { justify-self: start; }
   .result { grid-template-columns: 1fr; padding: 20px; }

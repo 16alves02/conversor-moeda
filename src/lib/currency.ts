@@ -10,31 +10,37 @@
  * EUR tem taxa implícita 1 e não vem no mapa `rates` da API.
  */
 
+import { localeFor, messages, type Lang } from './i18n';
+
+export type { Lang };
+
 export interface CurrencyInfo {
   /** Código ISO 4217, ex.: "EUR". */
   code: string;
   /** Nome em português europeu. */
   name: string;
+  /** Nome em inglês. */
+  nameEn: string;
 }
 
 /** Moedas suportadas (subconjunto das taxas de referência do BCE). */
 export const CURRENCIES: readonly CurrencyInfo[] = [
-  { code: 'EUR', name: 'Euro' },
-  { code: 'USD', name: 'Dólar dos Estados Unidos' },
-  { code: 'GBP', name: 'Libra esterlina' },
-  { code: 'CHF', name: 'Franco suíço' },
-  { code: 'JPY', name: 'Iene japonês' },
-  { code: 'BRL', name: 'Real brasileiro' },
-  { code: 'CAD', name: 'Dólar canadiano' },
-  { code: 'AUD', name: 'Dólar australiano' },
-  { code: 'SEK', name: 'Coroa sueca' },
-  { code: 'PLN', name: 'Zlóti polaco' },
-  { code: 'DKK', name: 'Coroa dinamarquesa' },
-  { code: 'NOK', name: 'Coroa norueguesa' },
-  { code: 'CZK', name: 'Coroa checa' },
-  { code: 'HUF', name: 'Florim húngaro' },
-  { code: 'NZD', name: 'Dólar neozelandês' },
-  { code: 'CNY', name: 'Iuane chinês' },
+  { code: 'EUR', name: 'Euro', nameEn: 'Euro' },
+  { code: 'USD', name: 'Dólar dos Estados Unidos', nameEn: 'US dollar' },
+  { code: 'GBP', name: 'Libra esterlina', nameEn: 'Pound sterling' },
+  { code: 'CHF', name: 'Franco suíço', nameEn: 'Swiss franc' },
+  { code: 'JPY', name: 'Iene japonês', nameEn: 'Japanese yen' },
+  { code: 'BRL', name: 'Real brasileiro', nameEn: 'Brazilian real' },
+  { code: 'CAD', name: 'Dólar canadiano', nameEn: 'Canadian dollar' },
+  { code: 'AUD', name: 'Dólar australiano', nameEn: 'Australian dollar' },
+  { code: 'SEK', name: 'Coroa sueca', nameEn: 'Swedish krona' },
+  { code: 'PLN', name: 'Zlóti polaco', nameEn: 'Polish zloty' },
+  { code: 'DKK', name: 'Coroa dinamarquesa', nameEn: 'Danish krone' },
+  { code: 'NOK', name: 'Coroa norueguesa', nameEn: 'Norwegian krone' },
+  { code: 'CZK', name: 'Coroa checa', nameEn: 'Czech koruna' },
+  { code: 'HUF', name: 'Florim húngaro', nameEn: 'Hungarian forint' },
+  { code: 'NZD', name: 'Dólar neozelandês', nameEn: 'New Zealand dollar' },
+  { code: 'CNY', name: 'Iuane chinês', nameEn: 'Chinese yuan' },
 ] as const;
 
 export const BASE_CURRENCY = 'EUR';
@@ -46,8 +52,10 @@ export function isSupportedCurrency(code: string): boolean {
   return CURRENCIES.some((c) => c.code === code);
 }
 
-export function currencyName(code: string): string {
-  return CURRENCIES.find((c) => c.code === code)?.name ?? code;
+export function currencyName(code: string, lang: Lang = 'pt'): string {
+  const currency = CURRENCIES.find((c) => c.code === code);
+  if (!currency) return code;
+  return lang === 'en' ? currency.nameEn : currency.name;
 }
 
 /**
@@ -110,12 +118,18 @@ export function swapCurrencies(
  * português ("1.234,56", "12,5") e também "12.5".
  * Devolve null para texto vazio, inválido ou negativo.
  */
-export function parseAmountInput(input: string): number | null {
+export function parseAmountInput(input: string, lang: Lang = 'pt'): number | null {
   const cleaned = input.replace(/[\s\u00a0\u202f]/g, '');
   if (cleaned === '') return null;
 
   let normalized: string;
-  if (cleaned.includes(',') && cleaned.includes('.')) {
+  if (lang === 'en' && cleaned.includes(',') && cleaned.includes('.')) {
+    // Formato en-GB completo: ',' separa milhares, '.' é o decimal.
+    normalized = cleaned.replace(/,/g, '');
+  } else if (lang === 'en' && /^\d{1,3}(,\d{3})+$/.test(cleaned)) {
+    // "1,234" em inglês é milhar, não decimal.
+    normalized = cleaned.replace(/,/g, '');
+  } else if (cleaned.includes(',') && cleaned.includes('.')) {
     // Formato pt-PT completo: '.' separa milhares, ',' é o decimal.
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
   } else if (cleaned.includes(',')) {
@@ -131,51 +145,60 @@ export function parseAmountInput(input: string): number | null {
 
 const currencyFormatters = new Map<string, Intl.NumberFormat>();
 
-/** Formata um montante como moeda em pt-PT, ex.: "1 234,56 €". */
-export function formatCurrency(amount: number, code: string): string {
-  let formatter = currencyFormatters.get(code);
+/** Formata um montante como moeda no locale do idioma, ex.: "1 234,56 €" / "€1,234.56". */
+export function formatCurrency(amount: number, code: string, lang: Lang = 'pt'): string {
+  const key = `${lang}:${code}`;
+  let formatter = currencyFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat('pt-PT', {
+    formatter = new Intl.NumberFormat(localeFor(lang), {
       style: 'currency',
       currency: code,
     });
-    currencyFormatters.set(code, formatter);
+    currencyFormatters.set(key, formatter);
   }
   return formatter.format(amount);
 }
 
-const rateFormatter = new Intl.NumberFormat('pt-PT', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 6,
-});
+const rateFormatters: Record<Lang, Intl.NumberFormat> = {
+  pt: new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 6 }),
+  en: new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 6 }),
+};
 
-/** Formata uma taxa unitária em pt-PT, ex.: "1,0704". */
-export function formatRate(rate: number): string {
-  return rateFormatter.format(rate);
+/** Formata uma taxa unitária, ex.: "1,0704" (pt) / "1.0704" (en). */
+export function formatRate(rate: number, lang: Lang = 'pt'): string {
+  return rateFormatters[lang].format(rate);
 }
 
-const percentFormatter = new Intl.NumberFormat('pt-PT', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const percentFormatters: Record<Lang, Intl.NumberFormat> = {
+  pt: new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  en: new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
 
-/** Formata uma variação percentual em pt-PT, ex.: "2,60" (sem o sinal %). */
-export function formatPercent(value: number): string {
-  return percentFormatter.format(value);
+/** Formata uma variação percentual, ex.: "2,60" / "2.60" (sem o sinal %). */
+export function formatPercent(value: number, lang: Lang = 'pt'): string {
+  return percentFormatters[lang].format(value);
 }
 
-const dateFormatter = new Intl.DateTimeFormat('pt-PT', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+const dateFormatters: Record<Lang, Intl.DateTimeFormat> = {
+  pt: new Intl.DateTimeFormat('pt-PT', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }),
+  en: new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }),
+};
 
-/** Formata uma data ISO (AAAA-MM-DD) em pt-PT, ex.: "18 de dezembro de 2026". */
-export function formatSourceDate(isoDate: string): string {
+/** Formata uma data ISO, ex.: "18 de dezembro de 2026" / "18 December 2026". */
+export function formatSourceDate(isoDate: string, lang: Lang = 'pt'): string {
   const parsed = parseIsoDate(isoDate);
   if (!parsed) return isoDate;
-  return dateFormatter.format(parsed);
+  return dateFormatters[lang].format(parsed);
 }
 
 /** Valida e converte "AAAA-MM-DD" para Date UTC; null se inválida. */
@@ -241,16 +264,16 @@ function isPositiveFiniteNumber(value: unknown): value is number {
  * Lança Error com mensagem clara se a forma não for a esperada -
  * a interface mostra esse erro em vez de taxas inventadas.
  */
-export function parseLatestResponse(json: unknown): LatestRates {
+export function parseLatestResponse(json: unknown, lang: Lang = 'pt'): LatestRates {
   if (!isRecord(json)) {
-    throw new Error('Resposta da API em formato inesperado.');
+    throw new Error(messages[lang].parseUnexpected);
   }
   const { base, date, rates } = json;
   if (typeof base !== 'string' || typeof date !== 'string' || !isRecord(rates)) {
-    throw new Error('Resposta da API sem base, data ou taxas.');
+    throw new Error(messages[lang].parseMissing);
   }
   if (!parseIsoDate(date)) {
-    throw new Error('A API devolveu uma data inválida.');
+    throw new Error(messages[lang].parseBadDate);
   }
   const parsedRates: Record<string, number> = {};
   for (const [code, value] of Object.entries(rates)) {
@@ -259,7 +282,7 @@ export function parseLatestResponse(json: unknown): LatestRates {
     }
   }
   if (Object.keys(parsedRates).length === 0) {
-    throw new Error('A API não devolveu nenhuma taxa válida.');
+    throw new Error(messages[lang].parseNoRates);
   }
   return { base, date, rates: parsedRates };
 }
@@ -280,9 +303,10 @@ export interface HistoryPoint {
 export function parseHistoryResponse(
   json: unknown,
   to: string,
+  lang: Lang = 'pt',
 ): HistoryPoint[] {
   if (!isRecord(json) || !isRecord(json.rates)) {
-    throw new Error('Resposta de histórico em formato inesperado.');
+    throw new Error(messages[lang].parseHistoryUnexpected);
   }
   const points: HistoryPoint[] = [];
   for (const [date, dayRates] of Object.entries(json.rates)) {

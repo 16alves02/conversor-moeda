@@ -9,6 +9,14 @@ pública [Frankfurter](https://frankfurter.dev/) em
 
 ![Vista desktop](https://conversor-moeda-16alves02.vercel.app/screenshot-desktop.png)
 
+![Desktop view in English](https://conversor-moeda-16alves02.vercel.app/screenshot-desktop-en.png)
+
+**PT/EN:** interface bilingue com interruptor PT/EN no cabeçalho - a escolha
+fica guardada no navegador e pode ser partilhada por link com `?lang=en` ou
+`?lang=pt`. / Bilingual interface with a PT/EN switch in the header - the
+choice is stored in the browser and can be shared by link with `?lang=en` or
+`?lang=pt`.
+
 ![Vista mobile](https://conversor-moeda-16alves02.vercel.app/screenshot-mobile.png)
 
 ## O problema
@@ -38,7 +46,9 @@ quando a fonte não responde.
   moeda, na fita ou no quadro, define-a como destino da conversão.
 - Estados de carregamento e de erro claros, com botão para tentar novamente.
   Sem resposta da API não há conversão - nunca são inventadas taxas.
-- Formatação de moeda, taxas e datas com `Intl` em `pt-PT`.
+- **PT/EN real:** todas as strings e nomes de moedas traduzidos, BCE/ECB
+  conforme o idioma, e formatação de moeda, taxas e datas com `Intl` em
+  `pt-PT` ou `en-GB`.
 - Interface responsiva e acessível por teclado: etiquetas associadas,
   foco visível, `aria-live` no resultado, gráfico com resumo em texto e
   tabela equivalente, respeito por `prefers-reduced-motion`.
@@ -170,6 +180,7 @@ src/
     HistoryChart.tsx       gráfico SVG do histórico de 30 dias
   lib/
     currency.ts            lógica pura: conversão, formatação, parsing
+    i18n.ts                dicionários PT/EN, ?lang= e persistência
     currency.test.ts       testes Vitest da lógica pura
     api.ts                 pedidos à API Frankfurter e URLs
     api.test.ts            fetch simulado: sucesso e falhas

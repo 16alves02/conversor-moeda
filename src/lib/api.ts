@@ -12,6 +12,7 @@
  * Qualquer falha (rede, HTTP, formato) é lançada como Error com
  * mensagem em pt-PT. Nunca se devolvem taxas de reserva inventadas.
  */
+import { messages, type Lang } from './i18n';
 import {
   historyRange,
   parseHistoryResponse,
@@ -31,7 +32,7 @@ export function historyUrl(from: string, to: string, end: Date): string {
   return `${API_BASE}/${start}..${endIso}?base=${encodeURIComponent(from)}&symbols=${encodeURIComponent(to)}`;
 }
 
-async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
+async function fetchJson(url: string, signal?: AbortSignal, lang: Lang = 'pt'): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -42,27 +43,24 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error;
     }
-    throw new Error(
-      'Não foi possível contactar a API de taxas. Verifica a ligação à internet e tenta novamente.',
-    );
+    throw new Error(messages[lang].apiNoConnection);
   }
   if (!response.ok) {
-    throw new Error(
-      `A API de taxas respondeu com erro (HTTP ${response.status}). Tenta novamente daqui a pouco.`,
-    );
+    throw new Error(messages[lang].apiHttpError(response.status));
   }
   try {
     return (await response.json()) as unknown;
   } catch {
-    throw new Error('A API de taxas devolveu uma resposta ilegível.');
+    throw new Error(messages[lang].apiUnreadable);
   }
 }
 
 /** Taxas mais recentes com base EUR (um pedido serve todos os pares). */
 export async function fetchLatestRates(
   signal?: AbortSignal,
+  lang: Lang = 'pt',
 ): Promise<LatestRates> {
-  return parseLatestResponse(await fetchJson(latestUrl(), signal));
+  return parseLatestResponse(await fetchJson(latestUrl(), signal, lang), lang);
 }
 
 /** Série dos últimos 30 dias para o par origem -> destino. */
@@ -70,7 +68,8 @@ export async function fetchHistory(
   from: string,
   to: string,
   signal?: AbortSignal,
+  lang: Lang = 'pt',
 ): Promise<HistoryPoint[]> {
-  const json = await fetchJson(historyUrl(from, to, new Date()), signal);
-  return parseHistoryResponse(json, to);
+  const json = await fetchJson(historyUrl(from, to, new Date()), signal, lang);
+  return parseHistoryResponse(json, to, lang);
 }
