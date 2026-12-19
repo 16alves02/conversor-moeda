@@ -126,7 +126,7 @@ export default function App() {
 
       {/* Fita de cotações: cada valor é um botão que põe essa moeda
           como destino da conversão. */}
-      <div className="ticker">
+      <section className="ticker" aria-label={t.tickerLabel}>
         <p className="ticker__stamp">
           {ratesState.status === 'ready' ? (
             <>
@@ -144,7 +144,6 @@ export default function App() {
         {tickerItems.length > 0 ? (
           <ul
             className="ticker__list"
-            aria-label={t.tickerLabel}
           >
             {tickerItems.map((item) => (
               <li key={item.code}>
@@ -163,7 +162,7 @@ export default function App() {
             ))}
           </ul>
         ) : null}
-      </div>
+      </section>
 
       <header className="site-header">
         <div className="site-header__brand">
