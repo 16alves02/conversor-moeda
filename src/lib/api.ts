@@ -1,8 +1,13 @@
 /**
  * Acesso à API Frankfurter (taxas de referência do BCE, sem chave).
  *
- * - Últimas taxas:  GET https://api.frankfurter.app/latest?from=EUR
- * - Histórico:      GET https://api.frankfurter.app/<inicio>..<fim>?from=EUR&to=USD
+ * - Últimas taxas:  GET https://api.frankfurter.dev/v1/latest?base=EUR
+ * - Histórico:      GET https://api.frankfurter.dev/v1/<inicio>..<fim>?base=EUR&symbols=USD
+ *
+ * O domínio antigo (api.frankfurter.app) responde 301 para este sem
+ * cabeçalhos CORS no redirecionamento, e o browser bloqueia o fetch
+ * cross-origin. Por isso aponta-se diretamente para api.frankfurter.dev/v1,
+ * que responde 200 com access-control-allow-origin: *.
  *
  * Qualquer falha (rede, HTTP, formato) é lançada como Error com
  * mensagem em pt-PT. Nunca se devolvem taxas de reserva inventadas.
@@ -15,15 +20,15 @@ import {
   type LatestRates,
 } from './currency';
 
-export const API_BASE = 'https://api.frankfurter.app';
+export const API_BASE = 'https://api.frankfurter.dev/v1';
 
 export function latestUrl(): string {
-  return `${API_BASE}/latest?from=EUR`;
+  return `${API_BASE}/latest?base=EUR`;
 }
 
 export function historyUrl(from: string, to: string, end: Date): string {
   const { start, end: endIso } = historyRange(end, 30);
-  return `${API_BASE}/${start}..${endIso}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  return `${API_BASE}/${start}..${endIso}?base=${encodeURIComponent(from)}&symbols=${encodeURIComponent(to)}`;
 }
 
 async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {

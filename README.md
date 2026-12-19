@@ -2,7 +2,8 @@
 
 Conversor de moeda em português europeu (pt-PT), com base no euro e taxas de
 referência diárias do Banco Central Europeu (BCE), obtidas através da API
-pública [Frankfurter](https://www.frankfurter.app/) - sem chave de API.
+pública [Frankfurter](https://frankfurter.dev/) em
+`api.frankfurter.dev/v1` - sem chave de API.
 
 **Demo:** https://conversor-moeda-16alves02.vercel.app
 
@@ -29,10 +30,12 @@ quando a fonte não responde.
 - Inversão de moedas num clique.
 - Taxa unitária nos dois sentidos (ex.: `1 EUR = 1,0704 USD` e o inverso) e
   data das taxas tal como vem da fonte.
-- Histórico dos últimos 30 dias do par selecionado, com gráfico SVG próprio,
-  mínimo/máximo, variação percentual e tabela de valores acessível.
-- Grelha com as taxas face ao euro; selecionar uma moeda define-a como
-  destino da conversão.
+- Histórico dos últimos 30 dias do par selecionado, com gráfico SVG próprio
+  com eixos (valores à esquerda, datas em baixo), mínimo e máximo anotados no
+  traço, último valor, variação percentual e tabela de valores acessível.
+- Fita de cotações face ao euro com carimbo da data do BCE e quadro denso de
+  cotações (1 € = e a conta ao contrário, 1 unidade em €); carregar numa
+  moeda, na fita ou no quadro, define-a como destino da conversão.
 - Estados de carregamento e de erro claros, com botão para tentar novamente.
   Sem resposta da API não há conversão - nunca são inventadas taxas.
 - Formatação de moeda, taxas e datas com `Intl` em `pt-PT`.
@@ -42,23 +45,29 @@ quando a fonte não responde.
 
 ## Identidade visual
 
-A linguagem visual segue o portefólio
-[16alves02.pages.dev](https://16alves02.pages.dev/): editorial claro, fundo
-creme `#FDFDF1` / `#fafaf8`, tinta quase preta `#191919`, laranja `#ff6a2a`
-e `#FF6B00` como acento e cinzentos quentes `#aaa9a1` nos filetes. O
-resultado da conversão vive num bloco de tinta com o valor em creme, para
-contraste forte. Para texto pequeno a laranja usa-se um tom escurecido do
-mesmo laranja, de forma a manter contraste AA sobre o creme.
+Mesa de câmbio impressa, sem pastiche de jornal: papel cinzento-esverdeado
+`#eef0e9`, tinta verde-quase-preta `#16211c` e verde-mesa `#0e332c`, sem
+dourado decorativo, gradientes, vidro, brilho ou cartões com sombra e cantos
+arredondados. O conversor vem primeiro, em linhas de razão (campos só com
+filete inferior, montantes rápidos como ligações de texto, botão "inverter"
+retangular); o resultado é o único bloco escuro da página, com o valor à
+esquerda e a ficha da taxa à direita (taxa usada, taxa na volta, data,
+margem bancária não incluída). Ao lado, em coluna mais estreita, o quadro
+denso de cotações em tabela a sério; o histórico fica sobre papel, com eixos
+e extremos anotados. A data das taxas aparece num carimbo junto ao nome e
+na fita de cotações, e os números são sempre tabulares.
 
 ## Decisões técnicas
 
 - **React + TypeScript (strict) + Vite**, sem biblioteca de gráficos nem de
   estilos: o gráfico é SVG gerado por uma função pura testada, e o CSS é um
   único ficheiro com variáveis de cor.
-- **Um só pedido para as taxas atuais**: `GET /latest?from=EUR` devolve todas
-  as taxas por 1 EUR; qualquer par (ex.: USD -> GBP) é calculado por
+- **Um só pedido para as taxas atuais**:
+  `GET https://api.frankfurter.dev/v1/latest?base=EUR` devolve todas as
+  taxas por 1 EUR; qualquer par (ex.: USD -> GBP) é calculado por
   cruzamento, sem pedidos extra ao mudar de moeda.
-- **Histórico por par**: `GET /<inicio>..<fim>?from=<origem>&to=<destino>`
+- **Histórico por par**:
+  `GET https://api.frankfurter.dev/v1/<inicio>..<fim>?base=<origem>&symbols=<destino>`
   para os últimos 30 dias, para a série corresponder exatamente ao par
   escolhido.
 - **Lógica pura isolada** em `src/lib/currency.ts` (conversão, inversão,
@@ -71,9 +80,35 @@ mesmo laranja, de forma a manter contraste AA sobre o creme.
   número que não venha da fonte.
 - **`base: './'` no Vite**, para o build funcionar servido a partir de
   qualquer subpasta de um alojamento estático.
-- Nota: à data de escrita, `api.frankfurter.app` redireciona (HTTP 301) para
-  `api.frankfurter.dev/v1`; o `fetch` segue o redirecionamento e a resposta
-  mantém o mesmo formato e CORS aberto.
+- **Endpoint direto, nunca o domínio antigo**: `api.frankfurter.app`
+  responde HTTP 301 para `api.frankfurter.dev/v1` sem cabeçalhos CORS no
+  redirecionamento, e o browser bloqueia o `fetch` cross-origin - era esta
+  a causa de o conversor deixar de funcionar. O endpoint novo responde 200
+  com `access-control-allow-origin: *` e o mesmo formato JSON. Há um teste
+  de regressão que impede voltar ao domínio `.app` ou aos parâmetros
+  antigos `from`/`to` (agora `base`/`symbols`).
+
+## Escolha da API de taxas
+
+Comparação feita ao vivo a 19 de dezembro de 2026, entre APIs sem chave:
+
+- **Frankfurter (`api.frankfurter.dev/v1`) - escolhida.** Taxas de
+  referência oficiais do BCE, CORS aberto (`access-control-allow-origin: *`),
+  histórico por par (últimos 30 dias num só pedido), sem chave nem limites
+  de chave e com manutenção ativa. O cabeçalho `deprecation` da v1 aponta
+  para uma v2 futura (`api.frankfurter.dev/v2/rates`); quando a v1 for
+  desligada, a migração é trocar a base e rever o formato.
+- **open.er-api.com** - funciona com CORS, mas não tem histórico e os termos
+  do plano gratuito exigem atribuição.
+- **exchangerate.host** - deixou de ser API gratuita aberta; passou a
+  documentação apilayer com chave.
+- **fawazahmed0/currency-api (via CDN)** - funciona, mas mistura
+  criptomoedas no mesmo catálogo e não oferece histórico simples por par.
+
+Tradeoff aceite: as taxas são as de referência do BCE, publicadas em dias
+úteis - **não são cotações em tempo real**. Em troca ganha-se uma fonte
+oficial, estável e sem chave. A interface mostra sempre a data das taxas,
+para nunca parecer que um valor de sexta-feira é "de agora" ao domingo.
 
 ## Como correr
 
@@ -106,8 +141,11 @@ Os testes cobrem a lógica pura: conversão (a partir de EUR, para EUR e por
 cruzamento), inversão de moedas, parsing de montantes em formato português,
 formatação `pt-PT`, parsing das respostas de taxas e de histórico (incluindo
 respostas malformadas), intervalo de 30 dias, construção dos URLs,
-estatísticas do histórico e geometria do gráfico. Os testes não fazem
-pedidos de rede.
+estatísticas do histórico e geometria do gráfico. Incluem ainda a regressão
+do endpoint (nunca `api.frankfurter.app`, sempre `base`/`symbols`) e testes
+do acesso à rede com `fetch` simulado: sucesso, falha de rede, erro HTTP e
+resposta ilegível têm de dar dados validados ou erro claro em pt-PT, nunca
+taxas inventadas. Os testes não fazem pedidos de rede reais.
 
 ## Limitações
 
@@ -134,6 +172,7 @@ src/
     currency.ts            lógica pura: conversão, formatação, parsing
     currency.test.ts       testes Vitest da lógica pura
     api.ts                 pedidos à API Frankfurter e URLs
-  styles.css               identidade editorial clara (creme, tinta, laranja)
+    api.test.ts            fetch simulado: sucesso e falhas
+  styles.css               mesa de câmbio impressa (papel, tinta, verde-mesa)
   main.tsx                 ponto de entrada
 ```

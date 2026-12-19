@@ -3,6 +3,7 @@ import {
   buildChartGeometry,
   convert,
   formatCurrency,
+  formatPercent,
   formatRate,
   formatSourceDate,
   historyRange,
@@ -14,7 +15,7 @@ import {
   unitRate,
   type RatesPerEur,
 } from './currency';
-import { historyUrl, latestUrl } from './api';
+import { API_BASE, historyUrl, latestUrl } from './api';
 
 // Taxas de exemplo (por 1 EUR), só para testes - não são dados reais.
 const RATES: RatesPerEur = {
@@ -142,6 +143,11 @@ describe('formatação pt-PT', () => {
     expect(formatRate(1.0704)).toBe('1,0704');
   });
 
+  it('formata percentagens com duas casas decimais', () => {
+    expect(formatPercent(2.602366)).toBe('2,60');
+    expect(formatPercent(0)).toBe('0,00');
+  });
+
   it('formata a data da fonte por extenso', () => {
     expect(formatSourceDate('2026-12-18')).toBe('18 de dezembro de 2026');
   });
@@ -231,10 +237,32 @@ describe('historyRange e URLs', () => {
   });
 
   it('constrói os URLs Frankfurter esperados', () => {
-    expect(latestUrl()).toBe('https://api.frankfurter.app/latest?from=EUR');
-    expect(historyUrl('EUR', 'USD', new Date(Date.UTC(2026, 11, 19)))).toBe(
-      'https://api.frankfurter.app/2026-11-20..2026-12-19?from=EUR&to=USD',
+    expect(latestUrl()).toBe(
+      'https://api.frankfurter.dev/v1/latest?base=EUR',
     );
+    expect(historyUrl('EUR', 'USD', new Date(Date.UTC(2026, 11, 19)))).toBe(
+      'https://api.frankfurter.dev/v1/2026-11-20..2026-12-19?base=EUR&symbols=USD',
+    );
+  });
+
+  // Regressão: api.frankfurter.app responde 301 sem cabeçalhos CORS e o
+  // browser bloqueia o fetch. Nunca voltar ao domínio .app nem aos
+  // parâmetros antigos from/to.
+  it('nunca usa o domínio antigo api.frankfurter.app (301 sem CORS)', () => {
+    expect(API_BASE).toBe('https://api.frankfurter.dev/v1');
+    for (const url of [
+      latestUrl(),
+      historyUrl('USD', 'GBP', new Date(Date.UTC(2026, 11, 19))),
+    ]) {
+      expect(url.startsWith('https://api.frankfurter.dev/v1/')).toBe(true);
+      expect(url).not.toContain('frankfurter.app');
+      expect(url).not.toContain('from=');
+      expect(url).not.toContain('&to=');
+    }
+    expect(latestUrl()).toContain('base=EUR');
+    expect(
+      historyUrl('USD', 'GBP', new Date(Date.UTC(2026, 11, 19))),
+    ).toContain('base=USD&symbols=GBP');
   });
 });
 

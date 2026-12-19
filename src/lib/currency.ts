@@ -6,7 +6,7 @@
  * gráfico são funções determinísticas, testáveis isoladamente.
  *
  * Modelo de taxas: todas as taxas guardadas são "por 1 EUR"
- * (base EUR, como devolve a API Frankfurter com `from=EUR`).
+ * (base EUR, como devolve a API Frankfurter com `base=EUR`).
  * EUR tem taxa implícita 1 e não vem no mapa `rates` da API.
  */
 
@@ -154,6 +154,16 @@ export function formatRate(rate: number): string {
   return rateFormatter.format(rate);
 }
 
+const percentFormatter = new Intl.NumberFormat('pt-PT', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Formata uma variação percentual em pt-PT, ex.: "2,60" (sem o sinal %). */
+export function formatPercent(value: number): string {
+  return percentFormatter.format(value);
+}
+
 const dateFormatter = new Intl.DateTimeFormat('pt-PT', {
   day: 'numeric',
   month: 'long',
@@ -227,7 +237,7 @@ function isPositiveFiniteNumber(value: unknown): value is number {
 }
 
 /**
- * Valida a resposta de `/latest?from=EUR`.
+ * Valida a resposta de `/v1/latest?base=EUR`.
  * Lança Error com mensagem clara se a forma não for a esperada -
  * a interface mostra esse erro em vez de taxas inventadas.
  */
@@ -262,7 +272,7 @@ export interface HistoryPoint {
 }
 
 /**
- * Valida a resposta de `/<inicio>..<fim>?from=EUR&to=USD` e devolve
+ * Valida a resposta de `/v1/<inicio>..<fim>?base=EUR&symbols=USD` e devolve
  * a série ordenada por data. Dias sem a moeda pedida ou com valores
  * inválidos são ignorados (fins de semana e feriados já nem vêm da
  * API, porque o BCE só publica em dias úteis).
