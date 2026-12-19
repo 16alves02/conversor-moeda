@@ -98,7 +98,7 @@ export function HistoryChart({ from, to, points }: HistoryChartProps) {
       <g className="chart__annotation">
         <circle cx={coord.x} cy={coord.y} r="4" className="chart__extreme" />
         <text x={textX} y={textY} textAnchor={anchor}>
-          {label} {formatRate(point.rate)} · {shortDate(point.date)}
+          {label} {formatRate(point.rate)}, {shortDate(point.date)}
         </text>
       </g>
     );

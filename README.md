@@ -46,7 +46,7 @@ quando a fonte não responde.
 ## Identidade visual
 
 Mesa de câmbio impressa, sem pastiche de jornal: papel cinzento-esverdeado
-`#eef0e9`, tinta verde-quase-preta `#16211c` e verde-mesa `#0e332c`, sem
+`#e8ece7`, tinta verde-quase-preta `#16211c` e verde-mesa `#0e332c`, sem
 dourado decorativo, gradientes, vidro, brilho ou cartões com sombra e cantos
 arredondados. O conversor vem primeiro, em linhas de razão (campos só com
 filete inferior, montantes rápidos como ligações de texto, botão "inverter"

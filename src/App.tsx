@@ -128,7 +128,7 @@ export default function App() {
         <p className="ticker__stamp">
           {ratesState.status === 'ready' ? (
             <>
-              1&nbsp;€ · BCE&nbsp;
+              1&nbsp;€, BCE&nbsp;
               <time dateTime={ratesState.data.date}>
                 {formatSourceDate(ratesState.data.date)}
               </time>
@@ -247,6 +247,7 @@ export default function App() {
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              enterKeyHint="done"
               value={amountInput}
               onChange={(event) => setAmountInput(event.target.value)}
               aria-invalid={amountInvalid}
@@ -334,7 +335,7 @@ export default function App() {
                   <p className="result__from">
                     {formatCurrency(amount, from)} valem
                   </p>
-                  <p className="result__value">{formatCurrency(result, to)}</p>
+                  <p className="result__value" key={formatCurrency(result, to)}>{formatCurrency(result, to)}</p>
                 </div>
                 <dl className="result__detail">
                   {rate !== null ? (

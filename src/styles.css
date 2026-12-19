@@ -7,14 +7,14 @@
  * subida/descida e foco. Números sempre tabulares.
  */
 :root {
-  --paper: #eef0e9;
-  --sheet: #fbfbf7;
+  --paper: #e8ece7;
+  --sheet: #f7f9f5;
   --ink: #16211c;
   --green: #0e332c;
   --green-2: #17453b;
   --muted: #4c5a52;
   --muted-on-dark: #b7c6bb;
-  --cream: #f4f1e4;
+  --cream: #edf2ec;
   --line: #b9c1b2;
   --line-soft: #d6dbcd;
   --row-alt: #e6eae0;
@@ -270,7 +270,7 @@ body {
 .alert {
   margin-bottom: 22px; padding: 16px 18px;
   border: 1.5px solid var(--danger);
-  border-left: 8px solid var(--danger);
+  border: 2px solid var(--danger);
   background: var(--sheet);
 }
 .alert p { margin: 0 0 10px; }
@@ -432,4 +432,13 @@ tr.is-selected :focus-visible { outline-color: var(--cream); }
   .site-footer { grid-template-columns: 1fr; }
   .rates-table__name { display: none; }
   tr.is-selected .rates-table__name { display: inline; }
+}
+
+/* Numero do resultado: entrada curta ao mudar, sem rolar digitos. */
+.result__value { animation: result-in 0.18s ease-out; }
+@keyframes result-in { from { opacity: 0.35; transform: translateY(2px); } }
+.button:active, .swap:active, .quick-amounts__button:active, .ticker__item:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .result__value { animation: none; }
+  .button:active, .swap:active, .quick-amounts__button:active, .ticker__item:active { transform: none; }
 }
